@@ -1,3 +1,5 @@
+from pydoc import pager
+
 import httpx
 from bs4 import Tag, BeautifulSoup
 
@@ -46,6 +48,21 @@ def parse_job_card(offer: Tag) -> dict:
             offer.select_one("span.text-body-tertiary.fw-medium")
         ),
     }
+
+
+async def get_total_pages(client: httpx.AsyncClient, url: str):
+    response = await client.get(url, params={"page": 1})
+
+    soup = BeautifulSoup(response.content, "html.parser")
+    pagination = soup.select("ul.pagination_with_numbers li.page-item .page-link")
+
+    total_pages = [
+        int(page_item.get_text())
+        for page_item in pagination
+        if page_item.get_text().isdigit()
+    ]
+
+    return max(total_pages) if total_pages else 1
 
 
 async def get_djinni_job(page, client: httpx.AsyncClient, url: str):

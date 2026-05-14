@@ -6,7 +6,14 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from crud import save_to_db, clear_jobs
-from scraper import get_djinni_job, URL
+from scraper import get_djinni_job, URL, get_total_pages
+
+sem = asyncio.Semaphore(10)
+
+
+async def fetch(page: int, client: httpx.AsyncClient):
+    async with sem:
+        return await get_djinni_job(page=page, client=client, url=URL)
 
 
 async def main(start_page: int, stop_page: int):
@@ -21,12 +28,14 @@ async def main(start_page: int, stop_page: int):
     print("All offers: ", all_jobs)
 
 
-async def scrape_and_save(session: AsyncSession, start_page: int, stop_page: int):
+async def scrape_and_save(session: AsyncSession, keywords: list[str] | None = None):
     async with httpx.AsyncClient() as client:
+        total_pages = await get_total_pages(client=client, url=URL)
+
         async with asyncio.TaskGroup() as tg:
             tasks = [
-                tg.create_task(get_djinni_job(page=page, client=client, url=URL))
-                for page in range(start_page, stop_page)
+                tg.create_task(fetch(page=page, client=client))
+                for page in range(1, total_pages)
             ]
 
     all_jobs = [job for task in tasks for job in task.result()]

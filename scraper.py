@@ -3,6 +3,9 @@ from bs4 import Tag, BeautifulSoup
 
 from normalization import normalize_job
 
+URL = "https://djinni.co/jobs/"
+
+
 OFFER_FIELDS = [
     "title",
     "company",
@@ -13,7 +16,7 @@ OFFER_FIELDS = [
     "max_salary",
     "location",
     "reference_to_djinni",
-    "job_type",
+    "work_mode",
 ]
 
 

@@ -26,4 +26,4 @@ class Job(Base):
     reference_to_djinni: Mapped[str] = mapped_column(
         String, nullable=False, unique=True
     )
-    job_type: Mapped[str] = mapped_column(String, nullable=True)
+    work_mode: Mapped[str] = mapped_column(String, nullable=True)

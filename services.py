@@ -5,10 +5,8 @@ import httpx
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from crud import save_to_bd
-from scraper import get_djinni_job
-
-URL = "https://djinni.co/jobs/"
+from crud import save_to_db, clear_jobs
+from scraper import get_djinni_job, URL
 
 
 async def main(start_page: int, stop_page: int):
@@ -33,7 +31,7 @@ async def scrape_and_save(session: AsyncSession, start_page: int, stop_page: int
 
     all_jobs = [job for task in tasks for job in task.result()]
 
-    saved, skipped = await save_to_bd(session=session, jobs=all_jobs)
+    saved, skipped = await save_to_db(session=session, jobs=all_jobs)
 
     return {"saved": saved, "skipped": skipped}
 

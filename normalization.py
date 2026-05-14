@@ -1,5 +1,4 @@
 import re
-from decimal import Decimal
 
 from schemas import JobBaseSchema
 
@@ -49,7 +48,7 @@ def normalize_job(raw: dict) -> JobBaseSchema:
         reference_to_djinni=raw["reference"],
         requirement_exp=extract_experience(raw["meta_items"]),
         requirements=extract_language(raw["meta_items"]),
-        job_type=extract_category(raw["meta_items"], known=...),
+        work_mode=extract_category(raw["meta_items"], known=...),
         min_salary=None,
         max_salary=None,
     )

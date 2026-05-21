@@ -1,9 +1,12 @@
-from pydoc import pager
+import logging
 
 import httpx
 from bs4 import Tag, BeautifulSoup
 
 from normalization import normalize_job
+
+logger = logging.getLogger(__name__)
+
 
 URL = "https://djinni.co/jobs/"
 
@@ -38,7 +41,7 @@ def parse_job_card(offer: Tag) -> dict:
     reference = "https://djinni.co" + reference_tag["href"] if reference_tag else None
 
     return {
-        "title": text_or_none(offer.select_one("h2.job-item__position")),  # ще не текст
+        "title": text_or_none(offer.select_one("h2.job-item__position")),
         "company": text_or_none(offer.select_one("span.small.text-gray-800")),
         "location": text_or_none(offer.select_one("span.location-text")),
         "description": text_or_none(offer.select_one("span.js-original-text")),
@@ -68,6 +71,7 @@ async def get_total_pages(client: httpx.AsyncClient, url: str):
 async def get_djinni_job(page, client: httpx.AsyncClient, url: str):
     response = await client.get(url, params={"page": page})
 
+    logger.info("Get djinni job from page=%s", page)
     soup = BeautifulSoup(response.content, "html.parser")
 
     return [

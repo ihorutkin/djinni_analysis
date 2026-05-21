@@ -1,14 +1,19 @@
+import logging
+
 from decimal import Decimal
 from math import ceil
 
 from pydantic import BaseModel
 from sqlalchemy import select, delete, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import SessionLocal
-from models import Job
+from models import Job, Subscription
 from schemas import JobBaseSchema, JobReadSchema
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, status
+
+logger = logging.getLogger(__name__)
 
 
 class JobFilter(BaseModel):
@@ -17,6 +22,17 @@ class JobFilter(BaseModel):
     min_salary: Decimal | None = None
     max_salary: Decimal | None = None
     work_mode: str | None = None
+
+
+async def get_subscription_by_chat_id(
+    session: AsyncSession, chat_id: int
+) -> Subscription | None:
+    result = await session.execute(
+        select(Subscription).where(Subscription.chat_id == chat_id)
+    )
+    subscription = result.scalar_one_or_none()
+
+    return subscription
 
 
 async def save_to_db(session: AsyncSession, jobs: list[JobBaseSchema]) -> tuple:
@@ -54,7 +70,10 @@ async def get_job_by_id(session: AsyncSession, job_id: int) -> JobReadSchema:
     if job:
         return job
 
-    raise HTTPException(status_code=404, detail=f"There is no job with such {job_id}")
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"There is no job with such {job_id}",
+    )
 
 
 async def filter_jobs(
@@ -89,7 +108,8 @@ async def filter_jobs(
 
     if page > total_pages:
         raise HTTPException(
-            status_code=404, detail="There is not offers that match filters"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="There is not offers that match filters",
         )
 
     result = await session.execute(
@@ -120,3 +140,31 @@ async def filter_jobs(
         "total_pages": total_pages,
         "total_items": total_items,
     }
+
+
+async def upsert_subscription(
+    session: AsyncSession, chat_id: int, keywords: list[str]
+) -> tuple[Subscription, bool]:
+    subscription = await get_subscription_by_chat_id(session=session, chat_id=chat_id)
+
+    keywords_str = ",".join(keywords)
+
+    if subscription:
+        subscription.keywords = keywords_str
+        result = subscription
+        created = False
+
+    else:
+        result = Subscription(chat_id=chat_id, keywords=keywords_str)
+        session.add(result)
+        created = True
+
+    try:
+        await session.commit()
+        action = "created" if created else "updated"
+        logger.info("Subscription %s for chat_id=%s", action, chat_id)
+    except IntegrityError as e:
+        await session.rollback()
+        raise ValueError("Subscription data violates database constraints") from e
+
+    return result, created

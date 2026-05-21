@@ -10,10 +10,8 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 
 @router.post("/scrape")
-async def scrape(
-    start: int = 1, stop: int = 10, session: AsyncSession = Depends(get_db)
-):
-    count = await scrape_and_save(session=session, start_page=start, stop_page=stop)
+async def scrape(session: AsyncSession = Depends(get_db)):
+    count = await scrape_and_save(session=session)
     return count
 
 

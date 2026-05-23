@@ -13,14 +13,20 @@ class JobBaseSchema(BaseModel):
     max_salary: Decimal | None = None
     location: str | None = None
     reference_to_djinni: str
-    job_type: str | None = None
-
-
-class JobListSchema(JobBaseSchema):
-    pass
+    work_mode: str | None = None
 
 
 class JobReadSchema(JobBaseSchema):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PaginatedJobSchema(BaseModel):
+    jobs: list[JobReadSchema]
+    page: int
+    per_page: int
+    total_pages: int
+    total_items: int
+    prev_page: str | None
+    next_page: str | None

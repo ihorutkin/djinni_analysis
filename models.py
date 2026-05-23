@@ -1,6 +1,7 @@
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Integer, String, Numeric
+from sqlalchemy import Integer, String, Numeric, ForeignKey, BigInteger
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -26,4 +27,22 @@ class Job(Base):
     reference_to_djinni: Mapped[str] = mapped_column(
         String, nullable=False, unique=True
     )
-    job_type: Mapped[str] = mapped_column(String, nullable=True)
+    work_mode: Mapped[str] = mapped_column(String, nullable=True)
+
+
+class Subscription(Base):
+    __tablename__ = "subscriptions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    keywords: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
+
+
+class SentNotification(Base):
+    __tablename__ = "sent_notifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    subscription_id: Mapped[int] = mapped_column(ForeignKey("subscriptions.id"))
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id"))
+    sent_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)

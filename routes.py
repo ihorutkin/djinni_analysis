@@ -1,17 +1,19 @@
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from crud import get_job_by_id, JobFilter, filter_jobs
+from bot.bot import bot
+from crud import get_job_by_id, JobFilter, filter_jobs, get_all_subscriptions
 from database import get_db
 from schemas import JobReadSchema, PaginatedJobSchema
-from services import scrape_and_save
+from services import scrape_and_save, notify_subscriber
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+notification_router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
 @router.post("/scrape")
-async def scrape(session: AsyncSession = Depends(get_db)):
-    count = await scrape_and_save(session=session)
+async def scrape(max_pages: int | None = 5, session: AsyncSession = Depends(get_db)):
+    count = await scrape_and_save(session=session, max_pages=max_pages)
     return count
 
 

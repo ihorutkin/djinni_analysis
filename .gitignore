@@ -28,7 +28,7 @@ venv.bak/
 
 # --- Environment variables / secrets ---
 .env
-.env.*
+.env
 !.env.example
 *.pem
 *.key

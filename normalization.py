@@ -1,5 +1,7 @@
 import re
+import textwrap
 
+from models import Job
 from schemas import JobBaseSchema
 
 EXPERIENCE_RE = re.compile(r"(\d+)\s+year")
@@ -23,12 +25,47 @@ def extract_language(items: list[str]) -> str | None:
     return None
 
 
-def extract_category(items: list[str], known: set[str]) -> str | None:
+def extract_category(items: list[str]) -> str | None:
     for item in items:
         if not EXPERIENCE_RE.search(item) and not LANGUAGE_RE.search(item):
             return item
 
     return None
+
+
+def format_job(job: Job):
+    job_title = job.title
+    job_company = job.company
+    requirement_exp = job.requirement_exp
+    requirements = job.requirements
+    min_salary = job.min_salary
+    max_salary = job.max_salary
+    location = job.location
+    work_mode = job.work_mode
+    reference_to_djinni = job.reference_to_djinni
+
+    salary = (
+        f"${min_salary} - ${max_salary}"
+        if min_salary and max_salary
+        else "Not specified"
+    )
+
+    requirements_text = requirements or "Not specified"
+
+    return textwrap.dedent(f"""
+    <b>🚀 {job_title}</b>
+
+    🏢 <b>Company:</b> {job_company}
+    📍 <b>Location:</b> {location}
+    🏠 <b>Work Mode:</b> {work_mode}
+    💼 <b>Experience:</b> {requirement_exp}
+    💰 <b>Salary:</b> {salary}
+
+    🛠 <b>Requirements:</b>
+    {requirements_text}
+
+    🔗 <a href="{reference_to_djinni}">View Job</a>
+    """)
 
 
 def clean_text(value: str | None) -> str | None:
@@ -48,7 +85,7 @@ def normalize_job(raw: dict) -> JobBaseSchema:
         reference_to_djinni=raw["reference"],
         requirement_exp=extract_experience(raw["meta_items"]),
         requirements=extract_language(raw["meta_items"]),
-        work_mode=extract_category(raw["meta_items"], known=...),
+        work_mode=extract_category(raw["meta_items"]),
         min_salary=None,
         max_salary=None,
     )

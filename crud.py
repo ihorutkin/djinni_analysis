@@ -4,12 +4,12 @@ from decimal import Decimal
 from math import ceil
 
 from pydantic import BaseModel
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import SessionLocal
-from models import Job, Subscription
+from models import Job, Subscription, SentNotification
 from schemas import JobBaseSchema, JobReadSchema
 from fastapi import HTTPException, Request, status
 
@@ -52,7 +52,11 @@ async def save_to_db(session: AsyncSession, jobs: list[JobBaseSchema]) -> tuple:
 
     session.add_all(offers)
 
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as e:
+        logger.exception(f"Unique constraint fail with error message: {e}")
+        await session.rollback()
 
     return len(offers), skipped
 
@@ -168,3 +172,47 @@ async def upsert_subscription(
         raise ValueError("Subscription data violates database constraints") from e
 
     return result, created
+
+
+async def get_sent_job_ids(session: AsyncSession, subscription_id: int) -> set[int]:
+    result = await session.execute(
+        select(SentNotification.job_id).where(
+            SentNotification.subscription_id == subscription_id
+        )
+    )
+
+    job_ids = result.scalars().all()
+
+    return set(job_ids)
+
+
+async def get_all_subscriptions(session: AsyncSession):
+    result = await session.execute(select(Subscription))
+    subscriptions = result.scalars().all()
+
+    return subscriptions
+
+
+async def find_matching_jobs(
+    session: AsyncSession,
+    keywords: list[str],
+    exclude_job_ids: set[int] | None = None,
+    limit: int = 5,
+) -> list[Job]:
+    query = select(Job)
+
+    conditions = []
+
+    for kw in keywords:
+        like = f"%{kw}%"
+        conditions.append(func.lower(Job.title).like(like))
+        conditions.append(func.lower(Job.description).like(like))
+
+    query = query.where(or_(*conditions))
+
+    if exclude_job_ids:
+        query = query.where(~Job.id.in_(exclude_job_ids))
+
+    query = query.order_by(Job.id.desc()).limit(limit)
+    result = await session.execute(query)
+    return list(result.scalars().all())
